@@ -1,0 +1,20 @@
+{
+  "name": "STUDYFLOW · 智能学习助手",
+  "short_name": "STUDYFLOW",
+  "description": "Bilingual mobile study companion with tasks, timetable, notes, flashcards, exam countdown, timer, and progress.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
