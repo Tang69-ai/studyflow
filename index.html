@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STUDYFLOW · 智能学习助手</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="STUDYFLOW" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans SC', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+      overscroll-behavior-y: contain;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* 3D Flashcard Flip */
+    .perspective-1000 { perspective: 1000px; }
+    .preserve-3d { transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1); }
+    .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up { animation: slideUp 0.22s ease-out; }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex justify-center">
+  <!-- Mobile App Shell -->
+  <div id="app-shell" class="w-full max-w-md bg-slate-50 dark:bg-slate-900 min-h-screen flex flex-col relative shadow-2xl border-x border-slate-200/70 dark:border-slate-800">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-bold tracking-tight leading-tight">STUDYFLOW</h1>
+            <p id="header-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="quick-lang-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 dark:hover:text-indigo-400 transition flex items-center gap-1" title="Switch Language">
+            <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+            <span id="quick-lang-label">EN</span>
+          </button>
+          <button id="header-settings-btn" type="button" class="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Settings">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Secondary Quick-Module Pill Bar -->
+      <div id="module-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-2.5 pb-0.5"></div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-content" class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4"></main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around">
+      <button type="button" data-nav="home" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-xs font-medium transition"></button>
+      <button type="button" data-nav="tasks" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-xs font-medium transition"></button>
+      <button type="button" data-nav="timetable" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-xs font-medium transition"></button>
+      <button type="button" data-nav="timer" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-xs font-medium transition"></button>
+      <button type="button" data-nav="settings" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl text-xs font-medium transition"></button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Reusable Modal Overlay -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="modal-box" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 max-h-[88vh] overflow-y-auto animate-slide-up"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CENTRALIZED TRANSLATION DICTIONARY (zh = Simplified Chinese, en = English)
+    // =========================================================================
+    const TRANSLATIONS = {
+      zh: {
+        appTitle: 'STUDYFLOW · 智能学习助手',
+        nav: {
+          home: '首页',
+          tasks: '任务',
+          timetable: '课程表',
+          notes: '笔记',
+          flashcards: '记忆卡片',
+          exams: '考试倒计时',
+          timer: '学习计时器',
+          progress: '学习进度',
+          settings: '设置'
+        },
+        greeting: {
+          morning: '早上好，开始高效学习吧',
+          afternoon: '下午好，保持专注节奏',
+          evening: '晚上好，记得复盘今日所学'
+        },
+        common: {
+          add: '添加',
+          save: '保存',
+          cancel: '取消',
+          delete: '删除',
+          edit: '编辑',
+          confirm: '确认',
+          close: '关闭',
+          all: '全部',
+          today: '今天',
+          search: '搜索...',
+          noData: '暂无内容',
+          minutes: '分钟',
+          hours: '小时',
+          days: '天',
+          items: '项',
+          viewAll: '查看全部',
+          subject: '学科',
+          title: '标题',
+          date: '日期',
+          time: '时间',
+          notes: '备注',
+          requiredField: '请填写所有必填项',
+          confirmDeleteTitle: '确认删除',
+          confirmDeleteMsg: '确定要删除这项内容吗？此操作无法撤销。',
+          deletedToast: '已删除',
+          savedToast: '已保存'
+        },
+        home: {
+          todayOverview: '今日概览',
+          pendingTasks: '待办任务',
+          todayClasses: '今日课程',
+          nextExam: '最近考试',
+          focusToday: '今日专注',
+          noUpcomingExam: '暂无考试',
+          quickTools: '学习工具',
+          todaySchedule: '今日课程安排',
+          upcomingTasks: '近期任务',
+          noClassesToday: '今天没有安排课程，好好休息或自主复习吧',
+          noPendingTasks: '所有任务都已完成，太棒了！',
+          taskCompletedToast: '任务状态已更新'
+        },
+        tasks: {
+          title: '任务管理',
+          addTask: '新建任务',
+          editTask: '编辑任务',
+          taskPlaceholder: '例如：完成高数第三章习题',
+          subjectPlaceholder: '例如：高等数学',
+          dueDate: '截止日期',
+          priority: '优先级',
+          priorityHigh: '高',
+          priorityMedium: '中',
+          priorityLow: '低',
+          filterAll: '全部',
+          filterActive: '进行中',
+          filterCompleted: '已完成',
+          emptyTitle: '暂无任务',
+          emptyDesc: '点击右上角“新建任务”添加你的学习计划',
+          errTitleRequired: '请输入任务名称',
+          overdue: '已逾期'
+        },
+        timetable: {
+          title: '每周课程表',
+          addClass: '添加课程',
+          courseName: '课程名称',
+          coursePlaceholder: '例如：数据结构与算法',
+          room: '教室 / 地点',
+          roomPlaceholder: '例如：教学楼 A302',
+          dayOfWeek: '星期',
+          startTime: '开始时间',
+          endTime: '结束时间',
+          color: '标签颜色',
+          daysShort: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+          daysFull: ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'],
+          emptyTitle: '当天无课程',
+          emptyDesc: '点击“添加课程”安排你的本周课表',
+          errCourseRequired: '请输入课程名称',
+          errTimeInvalid: '结束时间必须晚于开始时间'
+        },
+        notes: {
+          title: '学习笔记',
+          addNote: '新建笔记',
+          editNote: '编辑笔记',
+          searchPlaceholder: '搜索笔记标题或内容...',
+          titlePlaceholder: '输入笔记标题',
+          subjectPlaceholder: '所属学科（可选）',
+          contentLabel: '笔记正文',
+          contentPlaceholder: '记录课堂重点、公式或错题思路...',
+          updatedAt: '更新于',
+          pin: '置顶',
+          unpin: '取消置顶',
+          emptyTitle: '暂无笔记',
+          emptyDesc: '记录你的第一条学习笔记吧',
+          errRequired: '请输入笔记标题和正文'
+        },
+        flashcards: {
+          title: '记忆卡片',
+          addCard: '添加卡片',
+          studyMode: '开始背诵',
+          manageMode: '卡片列表',
+          frontLabel: '正面（问题 / 词汇）',
+          frontPlaceholder: '输入问题或知识点',
+          backLabel: '反面（答案 / 解析）',
+          backPlaceholder: '输入答案或详细解析',
+          tapToFlip: '点击卡片翻转查看答案',
+          needReview: '需复习',
+          mastered: '已掌握',
+          shuffle: '随机打乱',
+          cardProgress: '卡片进度',
+          masteredCount: '已掌握',
+          totalCount: '总计',
+          emptyTitle: '暂无记忆卡片',
+          emptyDesc: '添加记忆卡片，利用主动回忆高效复习',
+          errRequired: '请填写卡片正面和反面内容',
+          sessionComplete: '本轮复习完成！'
+        },
+        exams: {
+          title: '考试倒计时',
+          addExam: '添加考试',
+          examName: '考试名称',
+          examPlaceholder: '例如：英语六级考试',
+          location: '考场 / 备注',
+          locationPlaceholder: '例如：综合楼 201',
+          examDateTime: '考试日期与时间',
+          daysLeft: '天后',
+          hoursLeft: '小时后',
+          examToday: '就是今天',
+          examPassed: '已结束',
+          emptyTitle: '暂无考试安排',
+          emptyDesc: '添加即将到来的考试，合理规划复习时间',
+          errRequired: '请输入考试名称和日期'
+        },
+        timer: {
+          title: '学习计时器',
+          modeFocus: '专注学习',
+          modeShort: '短休息',
+          modeLong: '长休息',
+          start: '开始专注',
+          pause: '暂停',
+          resume: '继续',
+          reset: '重置',
+          completeNow: '完成并记录',
+          sessionSubject: '本次学习科目',
+          customMinutes: '自定义分钟',
+          set: '设定',
+          completedToast: '太棒了！已记录本次专注学习时长',
+          soundOn: '提示音已开启',
+          soundOff: '提示音已静音',
+          errCustomRange: '请输入 1 到 180 之间的分钟数'
+        },
+        progress: {
+          title: '学习进度统计',
+          totalFocus: '累计专注',
+          tasksDone: '已完成任务',
+          cardsMastered: '已掌握卡片',
+          streak: '连续学习',
+          weeklyChartTitle: '本周每日专注时长（分钟）',
+          taskRateTitle: '任务完成率',
+          flashcardRateTitle: '卡片掌握率',
+          chartLabel: '专注时长 (分钟)'
+        },
+        settings: {
+          title: '应用设置',
+          languageSectionTitle: 'Language / 语言',
+          languageSectionDesc: '选择应用界面显示语言，切换后立即生效',
+          langChinese: '中文',
+          langEnglish: 'English',
+          langSwitchedToast: '已切换为简体中文',
+          appearanceTitle: '外观与通知',
+          darkMode: '深色模式',
+          darkModeDesc: '夜间学习更护眼',
+          soundEffects: '计时器提示音',
+          soundEffectsDesc: '专注结束时播放柔和提示音',
+          dataTitle: '数据管理',
+          exportData: '导出学习数据 (JSON)',
+          exportSuccess: '数据已复制到剪贴板',
+          exportFail: '导出失败，请重试',
+          resetDemo: '恢复示例数据',
+          resetDemoConfirmTitle: '恢复示例数据',
+          resetDemoConfirmMsg: '这将重置示例内容并保留当前语言设置，确定继续吗？',
+          resetDemoDone: '已恢复示例数据',
+          clearAll: '清空所有数据',
+          clearAllConfirmTitle: '清空所有数据',
+          clearAllConfirmMsg: '确定要清空所有任务、课程、笔记、卡片和学习记录吗？此操作不可恢复。',
+          clearAllDone: '已清空所有学习数据',
+          aboutTitle: '关于 STUDYFLOW',
+          aboutDesc: '专为学生打造的轻量双语学习管理应用 · 数据安全保存在本地浏览器中'
+        }
+      },
+      en: {
+        appTitle: 'STUDYFLOW · Smart Study Companion',
+        nav: {
+          home: 'Home',
+          tasks: 'Tasks',
+          timetable: 'Timetable',
+          notes: 'Notes',
+          flashcards: 'Flashcards',
+          exams: 'Exam Countdown',
+          timer: 'Study Timer',
+          progress: 'Progress',
+          settings: 'Settings'
+        },
+        greeting: {
+          morning: 'Good morning, ready to focus',
+          afternoon: 'Good afternoon, keep the momentum',
+          evening: 'Good evening, review what you learned'
+        },
+        common: {
+          add: 'Add',
+          save: 'Save',
+          cancel: 'Cancel',
+          delete: 'Delete',
+          edit: 'Edit',
+          confirm: 'Confirm',
+          close: 'Close',
+          all: 'All',
+          today: 'Today',
+          search: 'Search...',
+          noData: 'Nothing here yet',
+          minutes: 'min',
+          hours: 'hrs',
+          days: 'days',
+          items: 'items',
+          viewAll: 'View all',
+          subject: 'Subject',
+          title: 'Title',
+          date: 'Date',
+          time: 'Time',
+          notes: 'Notes',
+          requiredField: 'Please fill in all required fields',
+          confirmDeleteTitle: 'Confirm Delete',
+          confirmDeleteMsg: 'Are you sure you want to delete this item? This action cannot be undone.',
+          deletedToast: 'Deleted',
+          savedToast: 'Saved'
+        },
+        home: {
+          todayOverview: 'Today’s Overview',
+          pendingTasks: 'Pending Tasks',
+          todayClasses: 'Today’s Classes',
+          nextExam: 'Next Exam',
+          focusToday: 'Focus Today',
+          noUpcomingExam: 'No exams',
+          quickTools: 'Study Tools',
+          todaySchedule: 'Today’s Schedule',
+          upcomingTasks: 'Upcoming Tasks',
+          noClassesToday: 'No classes scheduled today. Enjoy your free study time!',
+          noPendingTasks: 'All tasks completed. Great job!',
+          taskCompletedToast: 'Task status updated'
+        },
+        tasks: {
+          title: 'Task Manager',
+          addTask: 'New Task',
+          editTask: 'Edit Task',
+          taskPlaceholder: 'e.g. Complete Calculus Ch. 3 exercises',
+          subjectPlaceholder: 'e.g. Calculus',
+          dueDate: 'Due Date',
+          priority: 'Priority',
+          priorityHigh: 'High',
+          priorityMedium: 'Medium',
+          priorityLow: 'Low',
+          filterAll: 'All',
+          filterActive: 'Active',
+          filterCompleted: 'Completed',
+          emptyTitle: 'No tasks found',
+          emptyDesc: 'Tap "New Task" to add your study goals',
+          errTitleRequired: 'Please enter a task title',
+          overdue: 'Overdue'
+        },
+        timetable: {
+          title: 'Weekly Timetable',
+          addClass: 'Add Class',
+          courseName: 'Course Name',
+          coursePlaceholder: 'e.g. Data Structures',
+          room: 'Room / Location',
+          roomPlaceholder: 'e.g. Hall A-302',
+          dayOfWeek: 'Day of Week',
+          startTime: 'Start Time',
+          endTime: 'End Time',
+          color: 'Color Tag',
+          daysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          daysFull: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+          emptyTitle: 'No classes today',
+          emptyDesc: 'Tap "Add Class" to build your weekly schedule',
+          errCourseRequired: 'Please enter a course name',
+          errTimeInvalid: 'End time must be after start time'
+        },
+        notes: {
+          title: 'Study Notes',
+          addNote: 'New Note',
+          editNote: 'Edit Note',
+          searchPlaceholder: 'Search notes by title or content...',
+          titlePlaceholder: 'Enter note title',
+          subjectPlaceholder: 'Subject (optional)',
+          contentLabel: 'Content',
+          contentPlaceholder: 'Write key concepts, formulas, or summaries...',
+          updatedAt: 'Updated',
+          pin: 'Pin',
+          unpin: 'Unpin',
+          emptyTitle: 'No notes yet',
+          emptyDesc: 'Create your first study note to get started',
+          errRequired: 'Please enter both title and content'
+        },
+        flashcards: {
+          title: 'Flashcards',
+          addCard: 'Add Card',
+          studyMode: 'Study Mode',
+          manageMode: 'All Cards',
+          frontLabel: 'Front (Question / Term)',
+          frontPlaceholder: 'Enter question or term',
+          backLabel: 'Back (Answer / Explanation)',
+          backPlaceholder: 'Enter answer or explanation',
+          tapToFlip: 'Tap card to flip',
+          needReview: 'Review Again',
+          mastered: 'Mastered',
+          shuffle: 'Shuffle',
+          cardProgress: 'Progress',
+          masteredCount: 'Mastered',
+          totalCount: 'Total',
+          emptyTitle: 'No flashcards yet',
+          emptyDesc: 'Add flashcards to practice active recall',
+          errRequired: 'Please fill in both front and back',
+          sessionComplete: 'Review round complete!'
+        },
+        exams: {
+          title: 'Exam Countdown',
+          addExam: 'Add Exam',
+          examName: 'Exam Name',
+          examPlaceholder: 'e.g. Final Linear Algebra Exam',
+          location: 'Location / Notes',
+          locationPlaceholder: 'e.g. Main Building 201',
+          examDateTime: 'Exam Date & Time',
+          daysLeft: 'days left',
+          hoursLeft: 'hrs left',
+          examToday: 'Today!',
+          examPassed: 'Completed',
+          emptyTitle: 'No exams scheduled',
+          emptyDesc: 'Add upcoming exams to stay ahead of deadlines',
+          errRequired: 'Please enter exam name and date'
+        },
+        timer: {
+          title: 'Study Timer',
+          modeFocus: 'Focus',
+          modeShort: 'Short Break',
+          modeLong: 'Long Break',
+          start: 'Start Focus',
+          pause: 'Pause',
+          resume: 'Resume',
+          reset: 'Reset',
+          completeNow: 'Finish & Log',
+          sessionSubject: 'Study Subject',
+          customMinutes: 'Custom min',
+          set: 'Set',
+          completedToast: 'Great work! Focus session logged',
+          soundOn: 'Sound enabled',
+          soundOff: 'Sound muted',
+          errCustomRange: 'Please enter minutes between 1 and 180'
+        },
+        progress: {
+          title: 'Progress Statistics',
+          totalFocus: 'Total Focus',
+          tasksDone: 'Tasks Done',
+          cardsMastered: 'Cards Mastered',
+          streak: 'Study Streak',
+          weeklyChartTitle: 'Weekly Focus Time (Minutes)',
+          taskRateTitle: 'Task Completion Rate',
+          flashcardRateTitle: 'Flashcard Mastery',
+          chartLabel: 'Focus Minutes'
+        },
+        settings: {
+          title: 'Settings',
+          languageSectionTitle: 'Language / 语言',
+          languageSectionDesc: 'Choose interface language. Changes apply immediately.',
+          langChinese: '中文',
+          langEnglish: 'English',
+          langSwitchedToast: 'Language switched to English',
+          appearanceTitle: 'Appearance & Audio',
+          darkMode: 'Dark Mode',
+          darkModeDesc: 'Easier on the eyes at night',
+          soundEffects: 'Timer Chime',
+          soundEffectsDesc: 'Play a gentle chime when timer finishes',
+          dataTitle: 'Data Management',
+          exportData: 'Export Study Data (JSON)',
+          exportSuccess: 'Data copied to clipboard',
+          exportFail: 'Export failed, please try again',
+          resetDemo: 'Restore Sample Data',
+          resetDemoConfirmTitle: 'Restore Sample Data',
+          resetDemoConfirmMsg: 'This will restore sample items while keeping your language preference. Continue?',
+          resetDemoDone: 'Sample data restored',
+          clearAll: 'Clear All Data',
+          clearAllConfirmTitle: 'Clear All Data',
+          clearAllConfirmMsg: 'Delete all tasks, classes, notes, flashcards, and study logs? This cannot be undone.',
+          clearAllDone: 'All study data cleared',
+          aboutTitle: 'About STUDYFLOW',
+          aboutDesc: 'Bilingual mobile study companion · All data is stored locally in your browser'
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. STORAGE, STATE & INITIAL SAMPLE DATA (Preserves existing user data)
+    // =========================================================================
+    const STORAGE_KEYS = {
+      lang: 'studyflow_language',
+      data: 'studyflow_user_data_v1',
+      theme: 'studyflow_dark_mode',
+      sound: 'studyflow_sound_enabled'
+    };
+
+    function safeGetStorage(key, fallback = null) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSetStorage(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (e) {
+        // Ignore storage quota / sandbox restrictions gracefully
+      }
+    }
+
+    function getDefaultSampleData() {
+      const now = new Date();
+      const plusDays = (d) => {
+        const dt = new Date(now);
+        dt.setDate(dt.getDate() + d);
+        return dt.toISOString().slice(0, 10);
+      };
+      const plusDaysISO = (d, hour = 9) => {
+        const dt = new Date(now);
+        dt.setDate(dt.getDate() + d);
+        dt.setHours(hour, 0, 0, 0);
+        return dt.toISOString().slice(0, 16);
+      };
+      const jsDayToMondayIndex = (d) => (d === 0 ? 6 : d - 1);
+      const todayIdx = jsDayToMondayIndex(now.getDay());
+
+      return {
+        tasks: [
+          { id: 't1', title: '完成高等数学第三章课后习题', subject: '高等数学', dueDate: plusDays(1), priority: 'high', completed: false },
+          { id: 't2', title: 'Review Data Structures Binary Tree Notes', subject: 'CS201', dueDate: plusDays(2), priority: 'medium', completed: false },
+          { id: 't3', title: '整理英语六级核心词汇表', subject: '英语', dueDate: plusDays(0), priority: 'low', completed: true }
+        ],
+        timetable: [
+          { id: 'c1', course: '高等数学 II', room: '理教 204', day: todayIdx, start: '09:00', end: '10:40', color: 'indigo' },
+          { id: 'c2', course: 'Data Structures', room: 'Lab B-301', day: todayIdx, start: '14:00', end: '15:40', color: 'emerald' },
+          { id: 'c3', course: '学术英语写作', room: '外语楼 105', day: (todayIdx + 1) % 7, start: '10:00', end: '11:40', color: 'amber' }
+        ],
+        notes: [
+          {
+            id: 'n1',
+            title: '定积分换元法要点',
+            subject: '高等数学',
+            content: '1. 选定合适的 u = g(x) 并同步替换微分 dx。\n2. 务必同步更换积分上下限。\n3. 三角代换常用于根号下二次多项式。',
+            pinned: true,
+            updatedAt: Date.now() - 3600 * 1000 * 5
+          },
+          {
+            id: 'n2',
+            title: 'Binary Search Tree Complexity',
+            subject: 'CS201',
+            content: 'Average search/insert/delete: O(log n). Worst case (skewed tree): O(n). Use AVL or Red-Black trees to maintain balance.',
+            pinned: false,
+            updatedAt: Date.now() - 3600 * 1000 * 24
+          }
+        ],
+        flashcards: [
+          { id: 'f1', front: '牛顿-莱布尼茨公式', back: '∫[a,b] f(x)dx = F(b) - F(a)，其中 F\'(x) = f(x)', subject: '高等数学', mastered: true },
+          { id: 'f2', front: 'Time complexity of QuickSort (Average)', back: 'O(n log n)', subject: 'CS201', mastered: false },
+          { id: 'f3', front: 'Ubiquitous (adj.)', back: '无处不在的；普遍存在的', subject: '英语', mastered: false }
+        ],
+        exams: [
+          { id: 'e1', name: '高等数学期中测验', location: '主教学楼 301', dateTime: plusDaysISO(6, 9) },
+          { id: 'e2', name: 'CS201 Algorithms Midterm', location: 'Engineering Hall 102', dateTime: plusDaysISO(12, 14) }
+        ],
+        studyLogs: {
+          weeklyMinutes: [45, 60, 30, 75, 50, 40, 25], // Mon..Sun
+          totalMinutes: 325,
+          todayMinutes: 25,
+          streakDays: 5
+        }
+      };
+    }
+
+    function loadUserData() {
+      const raw = safeGetStorage(STORAGE_KEYS.data, null);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            const def = getDefaultSampleData();
+            return {
+              tasks: Array.isArray(parsed.tasks) ? parsed.tasks : def.tasks,
+              timetable: Array.isArray(parsed.timetable) ? parsed.timetable : def.timetable,
+              notes: Array.isArray(parsed.notes) ? parsed.notes : def.notes,
+              flashcards: Array.isArray(parsed.flashcards) ? parsed.flashcards : def.flashcards,
+              exams: Array.isArray(parsed.exams) ? parsed.exams : def.exams,
+              studyLogs: parsed.studyLogs && typeof parsed.studyLogs === 'object' ? parsed.studyLogs : def.studyLogs
+            };
+          }
+        } catch (e) {
+          // Fall back safely if corrupted
+        }
+      }
+      const initial = getDefaultSampleData();
+      safeSetStorage(STORAGE_KEYS.data, JSON.stringify(initial));
+      return initial;
+    }
+
+    function saveUserData() {
+      safeSetStorage(STORAGE_KEYS.data, JSON.stringify(appState.data));
+    }
+
+    // =========================================================================
+    // 3. APP STATE & LANGUAGE CONTROLLER (Default: Simplified Chinese 'zh')
+    // =========================================================================
+    let currentLanguage = safeGetStorage(STORAGE_KEYS.lang, 'zh');
+    if (currentLanguage !== 'zh' && currentLanguage !== 'en') {
+      currentLanguage = 'zh';
+    }
+
+    const appState = {
+      activeTab: 'home',
+      taskFilter: 'all',
+      selectedDay: (() => { const d = new Date().getDay(); return d === 0 ? 6 : d - 1; })(),
+      noteSearch: '',
+      flashcardMode: 'study', // 'study' | 'manage'
+      flashcardIndex: 0,
+      flashcardFlipped: false,
+      darkMode: safeGetStorage(STORAGE_KEYS.theme, 'false') === 'true',
+      soundEnabled: safeGetStorage(STORAGE_KEYS.sound, 'true') !== 'false',
+      data: loadUserData()
+    };
+
+    const timerState = {
+      mode: 'focus', // 'focus' | 'short' | 'long'
+      durationSec: 25 * 60,
+      remainingSec: 25 * 60,
+      running: false,
+      intervalId: null,
+      subject: ''
+    };
+
+    let progressChartInstance = null;
+
+    // Translation helper using dot-path keys
+    function t(key) {
+      const dict = TRANSLATIONS[currentLanguage] || TRANSLATIONS.zh;
+      const parts = key.split('.');
+      let cur = dict;
+      for (const p of parts) {
+        if (cur && Object.prototype.hasOwnProperty.call(cur, p)) {
+          cur = cur[p];
+        } else {
+          return key;
+        }
+      }
+      return cur;
+    }
+
+    function getLocale() {
+      return currentLanguage === 'zh' ? 'zh-CN' : 'en-US';
+    }
+
+    function formatNumber(num) {
+      return new Intl.NumberFormat(getLocale()).format(num);
+    }
+
+    function formatDate(dateStrOrMs, options = { month: 'short', day: 'numeric' }) {
+      if (!dateStrOrMs) return '';
+      const d = typeof dateStrOrMs === 'number' ? new Date(dateStrOrMs) : new Date(dateStrOrMs);
+      if (Number.isNaN(d.getTime())) return String(dateStrOrMs);
+      return new Intl.DateTimeFormat(getLocale(), options).format(d);
+    }
+
+    function formatDateTime(dateStrOrMs) {
+      if (!dateStrOrMs) return '';
+      const d = typeof dateStrOrMs === 'number' ? new Date(dateStrOrMs) : new Date(dateStrOrMs);
+      if (Number.isNaN(d.getTime())) return String(dateStrOrMs);
+      return new Intl.DateTimeFormat(getLocale(), {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(d);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Required centralized setLanguage(language) function
+    function setLanguage(language, showToastNotification = true) {
+      if (language !== 'zh' && language !== 'en') return;
+      currentLanguage = language;
+      safeSetStorage(STORAGE_KEYS.lang, language);
+      document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+      document.title = t('appTitle');
+      renderChrome();
+      renderActiveView();
+      if (showToastNotification) {
+        showToast(t('settings.langSwitchedToast'), 'success');
+      }
+    }
+
+    // =========================================================================
+    // 4. NOTIFICATIONS (TOASTS), MODALS & AUDIO CHIME
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const palette = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'success'
+          ? 'bg-emerald-600 text-white'
+          : 'bg-slate-800 dark:bg-slate-700 text-white';
+      toast.className = `${palette} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center justify-center gap-2 pointer-events-auto animate-slide-up`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 2400);
+    }
+
+    function openModal(htmlContent) {
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      box.innerHTML = htmlContent;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold">${escapeHtml(title)}</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(message)}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" id="modal-cancel-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">${escapeHtml(t('common.cancel'))}</button>
+            <button type="button" id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">${escapeHtml(t('common.confirm'))}</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('modal-cancel-btn').addEventListener('click', closeModal);
+      document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+        closeModal();
+        onConfirm();
+      });
+    }
+
+    function playChime() {
+      if (!appState.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {
+        // Audio context blocked or unsupported
+      }
+    }
+
+    // =========================================================================
+    // 5. CHROME RENDERING (HEADER, MODULE PILLS, BOTTOM NAV)
+    // =========================================================================
+    const MODULE_PILLS = [
+      { id: 'home', icon: 'home', key: 'nav.home' },
+      { id: 'tasks', icon: 'check-square', key: 'nav.tasks' },
+      { id: 'timetable', icon: 'calendar-days', key: 'nav.timetable' },
+      { id: 'notes', icon: 'notebook-pen', key: 'nav.notes' },
+      { id: 'flashcards', icon: 'layers', key: 'nav.flashcards' },
+      { id: 'exams', icon: 'hourglass', key: 'nav.exams' },
+      { id: 'timer', icon: 'timer', key: 'nav.timer' },
+      { id: 'progress', icon: 'bar-chart-3', key: 'nav.progress' },
+      { id: 'settings', icon: 'settings', key: 'nav.settings' }
+    ];
+
+    const BOTTOM_NAV_ITEMS = [
+      { id: 'home', icon: 'home', key: 'nav.home' },
+      { id: 'tasks', icon: 'check-square', key: 'nav.tasks' },
+      { id: 'timetable', icon: 'calendar-days', key: 'nav.timetable' },
+      { id: 'timer', icon: 'timer', key: 'nav.timer' },
+      { id: 'settings', icon: 'settings', key: 'nav.settings' }
+    ];
+
+    function renderChrome() {
+      // Header date subtitle
+      const now = new Date();
+      const dateStr = new Intl.DateTimeFormat(getLocale(), {
+        month: 'short',
+        day: 'numeric',
+        weekday: 'short'
+      }).format(now);
+      document.getElementById('header-subtitle').textContent = dateStr;
+      document.getElementById('quick-lang-label').textContent = currentLanguage === 'zh' ? 'EN' : '中文';
+
+      // Quick module pills
+      const pillsEl = document.getElementById('module-pills');
+      pillsEl.innerHTML = MODULE_PILLS.map(m => {
+        const active = appState.activeTab === m.id;
+        return `
+          <button type="button" data-tab="${m.id}" class="pill-nav-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
+            active
+              ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/25'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+          }">
+            <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
+            <span>${escapeHtml(t(m.key))}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Bottom nav
+      document.querySelectorAll('.nav-btn').forEach((btn, idx) => {
+        const item = BOTTOM_NAV_ITEMS[idx];
+        const active = appState.activeTab === item.id;
+        btn.className = `nav-btn flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-xl text-[11px] font-semibold transition ${
+          active
+            ? 'text-indigo-600 dark:text-indigo-400'
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+        }`;
+        btn.innerHTML = `
+          <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+          <span class="truncate max-w-[68px]">${escapeHtml(t(item.key))}</span>
+        `;
+      });
+
+      lucide.createIcons();
+    }
+
+    function navigateTo(tabId) {
+      appState.activeTab = tabId;
+      renderChrome();
+      renderActiveView();
+      document.getElementById('main-content').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 6. VIEW RENDERERS
+    // =========================================================================
+    function renderActiveView() {
+      const container = document.getElementById('main-content');
+      if (progressChartInstance && appState.activeTab !== 'progress') {
+        progressChartInstance.destroy();
+        progressChartInstance = null;
+      }
+      switch (appState.activeTab) {
+        case 'home': renderHomeView(container); break;
+        case 'tasks': renderTasksView(container); break;
+        case 'timetable': renderTimetableView(container); break;
+        case 'notes': renderNotesView(container); break;
+        case 'flashcards': renderFlashcardsView(container); break;
+        case 'exams': renderExamsView(container); break;
+        case 'timer': renderTimerView(container); break;
+        case 'progress': renderProgressView(container); break;
+        case 'settings': renderSettingsView(container); break;
+        default: renderHomeView(container);
+      }
+      lucide.createIcons();
+    }
+
+    // --- 6.1 HOME DASHBOARD ---
+    function renderHomeView(container) {
+      const hour = new Date().getHours();
+      const greetKey = hour < 12 ? 'greeting.morning' : hour < 18 ? 'greeting.afternoon' : 'greeting.evening';
+      const pendingTasks = appState.data.tasks.filter(x => !x.completed);
+      const jsDay = new Date().getDay();
+      const todayIdx = jsDay === 0 ? 6 : jsDay - 1;
+      const todayClasses = appState.data.timetable
+        .filter(c => Number(c.day) === todayIdx)
+        .sort((a, b) => a.start.localeCompare(b.start));
+
+      // Nearest upcoming exam
+      const nowMs = Date.now();
+      const upcomingExams = appState.data.exams
+        .map(e => ({ ...e, ms: new Date(e.dateTime).getTime() }))
+        .filter(e => !Number.isNaN(e.ms) && e.ms >= nowMs - 3600 * 1000 * 12)
+        .sort((a, b) => a.ms - b.ms);
+      const nearestExam = upcomingExams[0];
+      let nearestExamText = t('home.noUpcomingExam');
+      if (nearestExam) {
+        const diffDays = Math.ceil((nearestExam.ms - nowMs) / (1000 * 60 * 60 * 24));
+        nearestExamText = diffDays <= 0
+          ? t('exams.examToday')
+          : `${formatNumber(diffDays)} ${t('common.days')}`;
+      }
+
+      container.innerHTML = `
+        <!-- Greeting Hero Card -->
+        <section class="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white p-4 shadow-lg shadow-indigo-500/20">
+          <p class="text-xs text-indigo-100 font-medium">${escapeHtml(formatDate(Date.now(), { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }))}</p>
+          <h2 class="text-lg font-bold mt-1">${escapeHtml(t(greetKey))}</h2>
+          <div class="grid grid-cols-2 gap-2.5 mt-4">
+            <div class="bg-white/15 backdrop-blur-xs rounded-xl p-2.5">
+              <div class="text-[11px] text-indigo-100">${escapeHtml(t('home.pendingTasks'))}</div>
+              <div class="text-xl font-bold mt-0.5">${formatNumber(pendingTasks.length)}</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur-xs rounded-xl p-2.5">
+              <div class="text-[11px] text-indigo-100">${escapeHtml(t('home.todayClasses'))}</div>
+              <div class="text-xl font-bold mt-0.5">${formatNumber(todayClasses.length)}</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur-xs rounded-xl p-2.5">
+              <div class="text-[11px] text-indigo-100">${escapeHtml(t('home.nextExam'))}</div>
+              <div class="text-base font-bold mt-1 truncate">${escapeHtml(nearestExamText)}</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur-xs rounded-xl p-2.5">
+              <div class="text-[11px] text-indigo-100">${escapeHtml(t('home.focusToday'))}</div>
+              <div class="text-xl font-bold mt-0.5">${formatNumber(appState.data.studyLogs.todayMinutes)} <span class="text-xs font-medium">${escapeHtml(t('common.minutes'))}</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Tools Grid -->
+        <section>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5 px-1">${escapeHtml(t('home.quickTools'))}</h3>
+          <div class="grid grid-cols-4 gap-2">
+            ${[
+              { id: 'notes', icon: 'notebook-pen', color: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400', key: 'nav.notes' },
+              { id: 'flashcards', icon: 'layers', color: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400', key: 'nav.flashcards' },
+              { id: 'exams', icon: 'hourglass', color: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400', key: 'nav.exams' },
+              { id: 'progress', icon: 'bar-chart-3', color: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400', key: 'nav.progress' }
+            ].map(tool => `
+              <button type="button" data-goto="${tool.id}" class="home-goto-btn bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 flex flex-col items-center gap-1.5 hover:border-indigo-400 transition shadow-xs">
+                <div class="w-9 h-9 rounded-xl ${tool.color} flex items-center justify-center">
+                  <i data-lucide="${tool.icon}" class="w-4 h-4"></i>
+                </div>
+                <span class="text-[11px] font-semibold text-center leading-tight">${escapeHtml(t(tool.key))}</span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Today's Schedule -->
+        <section class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold">${escapeHtml(t('home.todaySchedule'))}</h3>
+            <button type="button" data-goto="timetable" class="home-goto-btn text-xs font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(t('common.viewAll'))}</button>
+          </div>
+          ${todayClasses.length === 0 ? `
+            <p class="text-xs text-slate-500 dark:text-slate-400 py-3 text-center">${escapeHtml(t('home.noClassesToday'))}</p>
+          ` : `
+            <div class="space-y-2">
+              ${todayClasses.map(c => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800">
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold truncate">${escapeHtml(c.course)}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(c.room || '-')}</p>
+                  </div>
+                  <span class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 shrink-0 ml-2">${escapeHtml(c.start)} - ${escapeHtml(c.end)}</span>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </section>
+
+        <!-- Upcoming Tasks -->
+        <section class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold">${escapeHtml(t('home.upcomingTasks'))}</h3>
+            <button type="button" data-goto="tasks" class="home-goto-btn text-xs font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(t('common.viewAll'))}</button>
+          </div>
+          ${pendingTasks.length === 0 ? `
+            <p class="text-xs text-slate-500 dark:text-slate-400 py-3 text-center">${escapeHtml(t('home.noPendingTasks'))}</p>
+          ` : `
+            <div class="space-y-2">
+              ${pendingTasks.slice(0, 3).map(task => `
+                <label class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 cursor-pointer">
+                  <input type="checkbox" data-home-task="${task.id}" class="home-task-check w-4 h-4 rounded accent-indigo-600" ${task.completed ? 'checked' : ''} />
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-semibold truncate">${escapeHtml(task.title)}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(task.subject || '')}${task.dueDate ? ' · ' + escapeHtml(formatDate(task.dueDate)) : ''}</p>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+          `}
+        </section>
+      `;
+
+      container.querySelectorAll('.home-goto-btn').forEach(btn => {
+        btn.addEventListener('click', () => navigateTo(btn.dataset.goto));
+      });
+      container.querySelectorAll('.home-task-check').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const item = appState.data.tasks.find(x => x.id === cb.dataset.homeTask);
+          if (item) {
+            item.completed = cb.checked;
+            saveUserData();
+            showToast(t('home.taskCompletedToast'), 'success');
+            renderActiveView();
+          }
+        });
+      });
+    }
+
+    // --- 6.2 TASK MANAGER ---
+    function renderTasksView(container) {
+      const filtered = appState.data.tasks.filter(task => {
+        if (appState.taskFilter === 'active') return !task.completed;
+        if (appState.taskFilter === 'completed') return task.completed;
+        return true;
+      });
+
+      const priorityBadge = (p) => {
+        if (p === 'high') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">${escapeHtml(t('tasks.priorityHigh'))}</span>`;
+        if (p === 'medium') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">${escapeHtml(t('tasks.priorityMedium'))}</span>`;
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">${escapeHtml(t('tasks.priorityLow'))}</span>`;
+      };
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold">${escapeHtml(t('tasks.title'))}</h2>
+          <button type="button" id="add-task-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>${escapeHtml(t('tasks.addTask'))}</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl">
+          ${['all', 'active', 'completed'].map(f => `
+            <button type="button" data-task-filter="${f}" class="task-filter-btn flex-1 py-1.5 rounded-lg text-xs font-semibold transition ${
+              appState.taskFilter === f
+                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400'
+            }">${escapeHtml(t(f === 'all' ? 'tasks.filterAll' : f === 'active' ? 'tasks.filterActive' : 'tasks.filterCompleted'))}</button>
+          `).join('')}
+        </div>
+
+        ${filtered.length === 0 ? `
+          <div class="bg-white dark:bg-slate-800/60 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center">
+            <i data-lucide="clipboard-list" class="w-10 h-10 mx-auto text-slate-400 mb-2"></i>
+            <p class="text-sm font-bold">${escapeHtml(t('tasks.emptyTitle'))}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(t('tasks.emptyDesc'))}</p>
+          </div>
+        ` : `
+          <div class="space-y-2.5">
+            ${filtered.map(task => `
+              <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3.5 flex items-start gap-3 shadow-xs">
+                <input type="checkbox" data-toggle-task="${task.id}" class="task-toggle-cb mt-0.5 w-4 h-4 rounded accent-indigo-600 cursor-pointer" ${task.completed ? 'checked' : ''} />
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-semibold ${task.completed ? 'line-through text-slate-400' : ''}">${escapeHtml(task.title)}</p>
+                  <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                    ${priorityBadge(task.priority)}
+                    ${task.subject ? `<span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${escapeHtml(task.subject)}</span>` : ''}
+                    ${task.dueDate ? `<span class="text-[11px] text-slate-400">· ${escapeHtml(formatDate(task.dueDate))}</span>` : ''}
+                  </div>
+                </div>
+                <button type="button" data-delete-task="${task.id}" class="task-del-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+
+      document.getElementById('add-task-btn').addEventListener('click', openAddTaskModal);
+      container.querySelectorAll('.task-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.taskFilter = btn.dataset.taskFilter;
+          renderActiveView();
+        });
+      });
+      container.querySelectorAll('.task-toggle-cb').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const item = appState.data.tasks.find(x => x.id === cb.dataset.toggleTask);
+          if (item) {
+            item.completed = cb.checked;
+            saveUserData();
+            renderActiveView();
+          }
+        });
+      });
+      container.querySelectorAll('.task-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirmDialog(t('common.confirmDeleteTitle'), t('common.confirmDeleteMsg'), () => {
+            appState.data.tasks = appState.data.tasks.filter(x => x.id !== btn.dataset.deleteTask);
+            saveUserData();
+            showToast(t('common.deletedToast'), 'info');
+            renderActiveView();
+          });
+        });
+      });
+    }
+
+    function openAddTaskModal() {
+      openModal(`
+        <form id="task-form" class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold">${escapeHtml(t('tasks.addTask'))}</h3>
+            <button type="button" id="close-modal-x" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('common.title'))} *</label>
+            <input id="task-title-input" type="text" placeholder="${escapeHtml(t('tasks.taskPlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('common.subject'))}</label>
+              <input id="task-subject-input" type="text" placeholder="${escapeHtml(t('tasks.subjectPlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('tasks.priority'))}</label>
+              <select id="task-priority-input" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="high">${escapeHtml(t('tasks.priorityHigh'))}</option>
+                <option value="medium" selected>${escapeHtml(t('tasks.priorityMedium'))}</option>
+                <option value="low">${escapeHtml(t('tasks.priorityLow'))}</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('tasks.dueDate'))}</label>
+            <input id="task-date-input" type="date" value="${new Date().toISOString().slice(0, 10)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-task-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">${escapeHtml(t('common.cancel'))}</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">${escapeHtml(t('common.save'))}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('close-modal-x').addEventListener('click', closeModal);
+      document.getElementById('cancel-task-btn').addEventListener('click', closeModal);
+      document.getElementById('task-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('task-title-input').value.trim();
+        if (!title) {
+          showToast(t('tasks.errTitleRequired'), 'error');
+          return;
+        }
+        appState.data.tasks.unshift({
+          id: 't_' + Date.now(),
+          title,
+          subject: document.getElementById('task-subject-input').value.trim(),
+          priority: document.getElementById('task-priority-input').value,
+          dueDate: document.getElementById('task-date-input').value,
+          completed: false
+        });
+        saveUserData();
+        closeModal();
+        showToast(t('common.savedToast'), 'success');
+        renderActiveView();
+      });
+    }
+
+    // --- 6.3 TIMETABLE ---
+    function renderTimetableView(container) {
+      const daysShort = t('timetable.daysShort');
+      const classes = appState.data.timetable
+        .filter(c => Number(c.day) === appState.selectedDay)
+        .sort((a, b) => a.start.localeCompare(b.start));
+
+      const colorMap = {
+        indigo: 'border-l-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/20',
+        emerald: 'border-l-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20',
+        amber: 'border-l-amber-500 bg-amber-50/50 dark:bg-amber-950/20',
+        rose: 'border-l-rose-500 bg-rose-50/50 dark:bg-rose-950/20'
+      };
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold">${escapeHtml(t('timetable.title'))}</h2>
+          <button type="button" id="add-class-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>${escapeHtml(t('timetable.addClass'))}</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 bg-white dark:bg-slate-800/80 p-1.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          ${daysShort.map((label, idx) => `
+            <button type="button" data-day="${idx}" class="day-tab-btn py-2 rounded-xl text-xs font-bold transition ${
+              appState.selectedDay === idx
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
+            }">${escapeHtml(label)}</button>
+          `).join('')}
+        </div>
+
+        ${classes.length === 0 ? `
+          <div class="bg-white dark:bg-slate-800/60 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center">
+            <i data-lucide="calendar-off" class="w-10 h-10 mx-auto text-slate-400 mb-2"></i>
+            <p class="text-sm font-bold">${escapeHtml(t('timetable.emptyTitle'))}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(t('timetable.emptyDesc'))}</p>
+          </div>
+        ` : `
+          <div class="space-y-2.5">
+            ${classes.map(c => `
+              <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 border-l-4 ${colorMap[c.color] || colorMap.indigo} p-4 flex items-center justify-between shadow-xs">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">${escapeHtml(c.start)} – ${escapeHtml(c.end)}</div>
+                  <h3 class="text-sm font-bold mt-0.5 truncate">${escapeHtml(c.course)}</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                    <span>${escapeHtml(c.room || '-')}</span>
+                  </p>
+                </div>
+                <button type="button" data-delete-class="${c.id}" class="class-del-btn p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+
+      document.getElementById('add-class-btn').addEventListener('click', openAddClassModal);
+      container.querySelectorAll('.day-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.selectedDay = Number(btn.dataset.day);
+          renderActiveView();
+        });
+      });
+      container.querySelectorAll('.class-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirmDialog(t('common.confirmDeleteTitle'), t('common.confirmDeleteMsg'), () => {
+            appState.data.timetable = appState.data.timetable.filter(x => x.id !== btn.dataset.deleteClass);
+            saveUserData();
+            showToast(t('common.deletedToast'), 'info');
+            renderActiveView();
+          });
+        });
+      });
+    }
+
+    function openAddClassModal() {
+      const daysFull = t('timetable.daysFull');
+      openModal(`
+        <form id="class-form" class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold">${escapeHtml(t('timetable.addClass'))}</h3>
+            <button type="button" id="close-modal-x" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('timetable.courseName'))} *</label>
+            <input id="class-course-input" type="text" placeholder="${escapeHtml(t('timetable.coursePlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('timetable.dayOfWeek'))}</label>
+              <select id="class-day-input" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none">
+                ${daysFull.map((d, i) => `<option value="${i}" ${i === appState.selectedDay ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('timetable.room'))}</label>
+              <input id="class-room-input" type="text" placeholder="${escapeHtml(t('timetable.roomPlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('timetable.startTime'))}</label>
+              <input id="class-start-input" type="time" value="09:00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('timetable.endTime'))}</label>
+              <input id="class-end-input" type="time" value="10:40" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('timetable.color'))}</label>
+            <select id="class-color-input" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none">
+              <option value="indigo">Indigo</option>
+              <option value="emerald">Emerald</option>
+              <option value="amber">Amber</option>
+              <option value="rose">Rose</option>
+            </select>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-class-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">${escapeHtml(t('common.cancel'))}</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">${escapeHtml(t('common.save'))}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('close-modal-x').addEventListener('click', closeModal);
+      document.getElementById('cancel-class-btn').addEventListener('click', closeModal);
+      document.getElementById('class-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const course = document.getElementById('class-course-input').value.trim();
+        const start = document.getElementById('class-start-input').value;
+        const end = document.getElementById('class-end-input').value;
+        if (!course) {
+          showToast(t('timetable.errCourseRequired'), 'error');
+          return;
+        }
+        if (end <= start) {
+          showToast(t('timetable.errTimeInvalid'), 'error');
+          return;
+        }
+        const day = Number(document.getElementById('class-day-input').value);
+        appState.data.timetable.push({
+          id: 'c_' + Date.now(),
+          course,
+          room: document.getElementById('class-room-input').value.trim(),
+          day,
+          start,
+          end,
+          color: document.getElementById('class-color-input').value
+        });
+        appState.selectedDay = day;
+        saveUserData();
+        closeModal();
+        showToast(t('common.savedToast'), 'success');
+        renderActiveView();
+      });
+    }
+
+    // --- 6.4 NOTES ---
+    function renderNotesView(container) {
+      const q = appState.noteSearch.trim().toLowerCase();
+      const notes = [...appState.data.notes]
+        .filter(n => !q || n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q) || (n.subject || '').toLowerCase().includes(q))
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updatedAt - a.updatedAt);
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold">${escapeHtml(t('notes.title'))}</h2>
+          <button type="button" id="add-note-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>${escapeHtml(t('notes.addNote'))}</span>
+          </button>
+        </div>
+
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="note-search-input" type="text" value="${escapeHtml(appState.noteSearch)}" placeholder="${escapeHtml(t('notes.searchPlaceholder'))}" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        ${notes.length === 0 ? `
+          <div class="bg-white dark:bg-slate-800/60 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center">
+            <i data-lucide="notebook-pen" class="w-10 h-10 mx-auto text-slate-400 mb-2"></i>
+            <p class="text-sm font-bold">${escapeHtml(t('notes.emptyTitle'))}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(t('notes.emptyDesc'))}</p>
+          </div>
+        ` : `
+          <div class="space-y-3">
+            ${notes.map(n => `
+              <article class="bg-white dark:bg-slate-800/80 rounded-2xl border ${n.pinned ? 'border-indigo-400 dark:border-indigo-500' : 'border-slate-200/80 dark:border-slate-800'} p-4 shadow-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      ${n.pinned ? '<i data-lucide="pin" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>' : ''}
+                      <h3 class="text-sm font-bold truncate">${escapeHtml(n.title)}</h3>
+                    </div>
+                    ${n.subject ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-[10px] font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(n.subject)}</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-pin-note="${n.id}" class="note-pin-btn p-1.5 rounded-lg text-slate-400 hover:text-indigo-500" title="${escapeHtml(n.pinned ? t('notes.unpin') : t('notes.pin'))}">
+                      <i data-lucide="pin" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" data-delete-note="${n.id}" class="note-del-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-2.5 whitespace-pre-line leading-relaxed">${escapeHtml(n.content)}</p>
+                <p class="text-[10px] text-slate-400 mt-3">${escapeHtml(t('notes.updatedAt'))}: ${escapeHtml(formatDateTime(n.updatedAt))}</p>
+              </article>
+            `).join('')}
+          </div>
+        `}
+      `;
+
+      document.getElementById('add-note-btn').addEventListener('click', openAddNoteModal);
+      const searchInput = document.getElementById('note-search-input');
+      searchInput.addEventListener('input', (e) => {
+        appState.noteSearch = e.target.value;
+        renderActiveView();
+        const nextInput = document.getElementById('note-search-input');
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length);
+        }
+      });
+      container.querySelectorAll('.note-pin-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = appState.data.notes.find(x => x.id === btn.dataset.pinNote);
+          if (item) {
+            item.pinned = !item.pinned;
+            saveUserData();
+            renderActiveView();
+          }
+        });
+      });
+      container.querySelectorAll('.note-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirmDialog(t('common.confirmDeleteTitle'), t('common.confirmDeleteMsg'), () => {
+            appState.data.notes = appState.data.notes.filter(x => x.id !== btn.dataset.deleteNote);
+            saveUserData();
+            showToast(t('common.deletedToast'), 'info');
+            renderActiveView();
+          });
+        });
+      });
+    }
+
+    function openAddNoteModal() {
+      openModal(`
+        <form id="note-form" class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold">${escapeHtml(t('notes.addNote'))}</h3>
+            <button type="button" id="close-modal-x" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('common.title'))} *</label>
+            <input id="note-title-input" type="text" placeholder="${escapeHtml(t('notes.titlePlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('common.subject'))}</label>
+            <input id="note-subject-input" type="text" placeholder="${escapeHtml(t('notes.subjectPlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('notes.contentLabel'))} *</label>
+            <textarea id="note-content-input" rows="4" placeholder="${escapeHtml(t('notes.contentPlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-note-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">${escapeHtml(t('common.cancel'))}</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">${escapeHtml(t('common.save'))}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('close-modal-x').addEventListener('click', closeModal);
+      document.getElementById('cancel-note-btn').addEventListener('click', closeModal);
+      document.getElementById('note-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('note-title-input').value.trim();
+        const content = document.getElementById('note-content-input').value.trim();
+        if (!title || !content) {
+          showToast(t('notes.errRequired'), 'error');
+          return;
+        }
+        appState.data.notes.unshift({
+          id: 'n_' + Date.now(),
+          title,
+          subject: document.getElementById('note-subject-input').value.trim(),
+          content,
+          pinned: false,
+          updatedAt: Date.now()
+        });
+        saveUserData();
+        closeModal();
+        showToast(t('common.savedToast'), 'success');
+        renderActiveView();
+      });
+    }
+
+    // --- 6.5 FLASHCARDS ---
+    function renderFlashcardsView(container) {
+      const cards = appState.data.flashcards;
+      if (appState.flashcardIndex >= cards.length) appState.flashcardIndex = 0;
+      const masteredCount = cards.filter(c => c.mastered).length;
+      const currentCard = cards[appState.flashcardIndex];
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold">${escapeHtml(t('flashcards.title'))}</h2>
+          <button type="button" id="add-card-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>${escapeHtml(t('flashcards.addCard'))}</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl flex-1">
+            <button type="button" data-fc-mode="study" class="fc-mode-btn flex-1 py-1.5 rounded-lg text-xs font-semibold ${appState.flashcardMode === 'study' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-500'}">${escapeHtml(t('flashcards.studyMode'))}</button>
+            <button type="button" data-fc-mode="manage" class="fc-mode-btn flex-1 py-1.5 rounded-lg text-xs font-semibold ${appState.flashcardMode === 'manage' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-500'}">${escapeHtml(t('flashcards.manageMode'))}</button>
+          </div>
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 px-2">
+            ${escapeHtml(t('flashcards.masteredCount'))}: ${formatNumber(masteredCount)}/${formatNumber(cards.length)}
+          </div>
+        </div>
+
+        ${cards.length === 0 ? `
+          <div class="bg-white dark:bg-slate-800/60 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center">
+            <i data-lucide="layers" class="w-10 h-10 mx-auto text-slate-400 mb-2"></i>
+            <p class="text-sm font-bold">${escapeHtml(t('flashcards.emptyTitle'))}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(t('flashcards.emptyDesc'))}</p>
+          </div>
+        ` : appState.flashcardMode === 'study' ? `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span>${escapeHtml(t('flashcards.cardProgress'))}: ${formatNumber(appState.flashcardIndex + 1)} / ${formatNumber(cards.length)}</span>
+              <button type="button" id="shuffle-cards-btn" class="flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                <span>${escapeHtml(t('flashcards.shuffle'))}</span>
+              </button>
+            </div>
+
+            <div id="flashcard-flip-box" class="perspective-1000 cursor-pointer select-none">
+              <div class="relative w-full h-56 preserve-3d ${appState.flashcardFlipped ? 'rotate-y-180' : ''}">
+                <div class="absolute inset-0 backface-hidden bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-lg p-6 flex flex-col justify-between">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">${escapeHtml(currentCard.subject || t('nav.flashcards'))}</span>
+                    <span class="text-[11px] font-semibold ${currentCard.mastered ? 'text-emerald-600' : 'text-amber-500'}">${escapeHtml(currentCard.mastered ? t('flashcards.mastered') : t('flashcards.needReview'))}</span>
+                  </div>
+                  <p class="text-center text-base font-bold leading-snug px-2">${escapeHtml(currentCard.front)}</p>
+                  <p class="text-center text-[11px] text-slate-400">${escapeHtml(t('flashcards.tapToFlip'))}</p>
+                </div>
+                <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-3xl shadow-lg p-6 flex flex-col justify-between">
+                  <span class="text-[11px] font-semibold text-indigo-100">${escapeHtml(currentCard.subject || '')}</span>
+                  <p class="text-center text-base font-semibold leading-relaxed px-2">${escapeHtml(currentCard.back)}</p>
+                  <p class="text-center text-[11px] text-indigo-200">${escapeHtml(t('flashcards.tapToFlip'))}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" id="fc-review-btn" class="py-3 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span>${escapeHtml(t('flashcards.needReview'))}</span>
+              </button>
+              <button type="button" id="fc-mastered-btn" class="py-3 rounded-2xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span>${escapeHtml(t('flashcards.mastered'))}</span>
+              </button>
+            </div>
+          </div>
+        ` : `
+          <div class="space-y-2.5">
+            ${cards.map(c => `
+              <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-3.5 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-xs font-bold">${escapeHtml(c.front)}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(c.back)}</p>
+                  <span class="inline-block mt-1.5 text-[10px] font-semibold ${c.mastered ? 'text-emerald-600' : 'text-amber-500'}">${escapeHtml(c.mastered ? t('flashcards.mastered') : t('flashcards.needReview'))}</span>
+                </div>
+                <button type="button" data-delete-card="${c.id}" class="fc-del-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+
+      document.getElementById('add-card-btn').addEventListener('click', openAddFlashcardModal);
+      container.querySelectorAll('.fc-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.flashcardMode = btn.dataset.fcMode;
+          appState.flashcardFlipped = false;
+          renderActiveView();
+        });
+      });
+
+      const flipBox = document.getElementById('flashcard-flip-box');
+      if (flipBox) {
+        flipBox.addEventListener('click', () => {
+          appState.flashcardFlipped = !appState.flashcardFlipped;
+          renderActiveView();
+        });
+      }
+      const shuffleBtn = document.getElementById('shuffle-cards-btn');
+      if (shuffleBtn) {
+        shuffleBtn.addEventListener('click', () => {
+          appState.data.flashcards.sort(() => Math.random() - 0.5);
+          appState.flashcardIndex = 0;
+          appState.flashcardFlipped = false;
+          renderActiveView();
+        });
+      }
+      const reviewBtn = document.getElementById('fc-review-btn');
+      if (reviewBtn) {
+        reviewBtn.addEventListener('click', () => advanceFlashcard(false));
+      }
+      const masteredBtn = document.getElementById('fc-mastered-btn');
+      if (masteredBtn) {
+        masteredBtn.addEventListener('click', () => advanceFlashcard(true));
+      }
+      container.querySelectorAll('.fc-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirmDialog(t('common.confirmDeleteTitle'), t('common.confirmDeleteMsg'), () => {
+            appState.data.flashcards = appState.data.flashcards.filter(x => x.id !== btn.dataset.deleteCard);
+            saveUserData();
+            showToast(t('common.deletedToast'), 'info');
+            renderActiveView();
+          });
+        });
+      });
+    }
+
+    function advanceFlashcard(isMastered) {
+      const cards = appState.data.flashcards;
+      if (cards.length === 0) return;
+      cards[appState.flashcardIndex].mastered = isMastered;
+      saveUserData();
+      appState.flashcardFlipped = false;
+      if (appState.flashcardIndex + 1 >= cards.length) {
+        appState.flashcardIndex = 0;
+        showToast(t('flashcards.sessionComplete'), 'success');
+      } else {
+        appState.flashcardIndex += 1;
+      }
+      renderActiveView();
+    }
+
+    function openAddFlashcardModal() {
+      openModal(`
+        <form id="fc-form" class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold">${escapeHtml(t('flashcards.addCard'))}</h3>
+            <button type="button" id="close-modal-x" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('flashcards.frontLabel'))} *</label>
+            <input id="fc-front-input" type="text" placeholder="${escapeHtml(t('flashcards.frontPlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('flashcards.backLabel'))} *</label>
+            <textarea id="fc-back-input" rows="3" placeholder="${escapeHtml(t('flashcards.backPlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('common.subject'))}</label>
+            <input id="fc-subject-input" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-fc-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">${escapeHtml(t('common.cancel'))}</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">${escapeHtml(t('common.save'))}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('close-modal-x').addEventListener('click', closeModal);
+      document.getElementById('cancel-fc-btn').addEventListener('click', closeModal);
+      document.getElementById('fc-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const front = document.getElementById('fc-front-input').value.trim();
+        const back = document.getElementById('fc-back-input').value.trim();
+        if (!front || !back) {
+          showToast(t('flashcards.errRequired'), 'error');
+          return;
+        }
+        appState.data.flashcards.push({
+          id: 'f_' + Date.now(),
+          front,
+          back,
+          subject: document.getElementById('fc-subject-input').value.trim(),
+          mastered: false
+        });
+        saveUserData();
+        closeModal();
+        showToast(t('common.savedToast'), 'success');
+        renderActiveView();
+      });
+    }
+
+    // --- 6.6 EXAM COUNTDOWN ---
+    function renderExamsView(container) {
+      const nowMs = Date.now();
+      const exams = [...appState.data.exams]
+        .map(e => ({ ...e, ms: new Date(e.dateTime).getTime() }))
+        .sort((a, b) => a.ms - b.ms);
+
+      const getCountdownBadge = (ms) => {
+        const diff = ms - nowMs;
+        if (diff < -3600 * 1000 * 6) {
+          return `<span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-500">${escapeHtml(t('exams.examPassed'))}</span>`;
+        }
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        if (days <= 0) {
+          const hrs = Math.max(0, Math.ceil(diff / (1000 * 60 * 60)));
+          return `<span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">${hrs === 0 ? escapeHtml(t('exams.examToday')) : `${formatNumber(hrs)} ${escapeHtml(t('exams.hoursLeft'))}`}</span>`;
+        }
+        return `<span class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">${formatNumber(days)} ${escapeHtml(t('exams.daysLeft'))}</span>`;
+      };
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold">${escapeHtml(t('exams.title'))}</h2>
+          <button type="button" id="add-exam-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>${escapeHtml(t('exams.addExam'))}</span>
+          </button>
+        </div>
+
+        ${exams.length === 0 ? `
+          <div class="bg-white dark:bg-slate-800/60 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center">
+            <i data-lucide="hourglass" class="w-10 h-10 mx-auto text-slate-400 mb-2"></i>
+            <p class="text-sm font-bold">${escapeHtml(t('exams.emptyTitle'))}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(t('exams.emptyDesc'))}</p>
+          </div>
+        ` : `
+          <div class="space-y-3">
+            ${exams.map(exam => `
+              <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex items-center justify-between gap-3 shadow-xs">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold truncate">${escapeHtml(exam.name)}</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(formatDateTime(exam.dateTime))}</p>
+                  ${exam.location ? `<p class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHtml(exam.location)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${getCountdownBadge(exam.ms)}
+                  <button type="button" data-delete-exam="${exam.id}" class="exam-del-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+
+      document.getElementById('add-exam-btn').addEventListener('click', openAddExamModal);
+      container.querySelectorAll('.exam-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openConfirmDialog(t('common.confirmDeleteTitle'), t('common.confirmDeleteMsg'), () => {
+            appState.data.exams = appState.data.exams.filter(x => x.id !== btn.dataset.deleteExam);
+            saveUserData();
+            showToast(t('common.deletedToast'), 'info');
+            renderActiveView();
+          });
+        });
+      });
+    }
+
+    function openAddExamModal() {
+      const defDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16);
+      openModal(`
+        <form id="exam-form" class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold">${escapeHtml(t('exams.addExam'))}</h3>
+            <button type="button" id="close-modal-x" class="p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('exams.examName'))} *</label>
+            <input id="exam-name-input" type="text" placeholder="${escapeHtml(t('exams.examPlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('exams.examDateTime'))} *</label>
+            <input id="exam-dt-input" type="datetime-local" value="${defDate}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('exams.location'))}</label>
+            <input id="exam-loc-input" type="text" placeholder="${escapeHtml(t('exams.locationPlaceholder'))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-exam-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">${escapeHtml(t('common.cancel'))}</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">${escapeHtml(t('common.save'))}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('close-modal-x').addEventListener('click', closeModal);
+      document.getElementById('cancel-exam-btn').addEventListener('click', closeModal);
+      document.getElementById('exam-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('exam-name-input').value.trim();
+        const dateTime = document.getElementById('exam-dt-input').value;
+        if (!name || !dateTime) {
+          showToast(t('exams.errRequired'), 'error');
+          return;
+        }
+        appState.data.exams.push({
+          id: 'e_' + Date.now(),
+          name,
+          dateTime,
+          location: document.getElementById('exam-loc-input').value.trim()
+        });
+        saveUserData();
+        closeModal();
+        showToast(t('common.savedToast'), 'success');
+        renderActiveView();
+      });
+    }
+
+    // --- 6.7 STUDY TIMER ---
+    function formatMMSS(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderTimerView(container) {
+      const pct = timerState.durationSec > 0
+        ? Math.max(0, Math.min(1, timerState.remainingSec / timerState.durationSec))
+        : 0;
+      const radius = 84;
+      const circumference = 2 * Math.PI * radius;
+      const dashOffset = circumference * (1 - pct);
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold">${escapeHtml(t('timer.title'))}</h2>
+          <button type="button" id="timer-sound-btn" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="${appState.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl">
+          ${[
+            { id: 'focus', mins: 25, key: 'timer.modeFocus' },
+            { id: 'short', mins: 5, key: 'timer.modeShort' },
+            { id: 'long', mins: 15, key: 'timer.modeLong' }
+          ].map(m => `
+            <button type="button" data-timer-mode="${m.id}" data-timer-mins="${m.mins}" class="timer-mode-btn flex-1 py-2 rounded-lg text-xs font-semibold transition ${
+              timerState.mode === m.id
+                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400'
+            }">${escapeHtml(t(m.key))}</button>
+          `).join('')}
+        </div>
+
+        <div class="bg-white dark:bg-slate-800/80 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 flex flex-col items-center shadow-xs">
+          <div class="relative w-48 h-48 flex items-center justify-center">
+            <svg class="w-48 h-48 -rotate-90" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="${radius}" stroke="currentColor" stroke-width="10" fill="none" class="text-slate-100 dark:text-slate-700" />
+              <circle id="timer-progress-ring" cx="100" cy="100" r="${radius}" stroke="currentColor" stroke-width="10" stroke-linecap="round" fill="none"
+                stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}"
+                class="text-indigo-600 dark:text-indigo-400 transition-all duration-300" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="timer-display" class="text-4xl font-extrabold tracking-tight tabular-nums">${formatMMSS(timerState.remainingSec)}</span>
+              <span class="text-[11px] text-slate-400 font-medium mt-1">${escapeHtml(t(timerState.mode === 'focus' ? 'timer.modeFocus' : timerState.mode === 'short' ? 'timer.modeShort' : 'timer.modeLong'))}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 mt-5 w-full">
+            <button type="button" id="timer-toggle-btn" class="flex-1 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2">
+              <i data-lucide="${timerState.running ? 'pause' : 'play'}" class="w-4 h-4"></i>
+              <span>${escapeHtml(timerState.running ? t('timer.pause') : (timerState.remainingSec < timerState.durationSec ? t('timer.resume') : t('timer.start')))}</span>
+            </button>
+            <button type="button" id="timer-reset-btn" class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-200 transition" title="${escapeHtml(t('timer.reset'))}">
+              <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          ${timerState.mode === 'focus' ? `
+            <button type="button" id="timer-log-btn" class="mt-3 w-full py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition">
+              ${escapeHtml(t('timer.completeNow'))}
+            </button>
+          ` : ''}
+        </div>
+
+        <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 flex items-center gap-2">
+          <input id="custom-timer-mins" type="number" min="1" max="180" placeholder="${escapeHtml(t('timer.customMinutes'))}" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs outline-none" />
+          <button type="button" id="set-custom-timer-btn" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-indigo-600 text-white text-xs font-semibold">${escapeHtml(t('timer.set'))}</button>
+        </div>
+      `;
+
+      document.getElementById('timer-sound-btn').addEventListener('click', () => {
+        appState.soundEnabled = !appState.soundEnabled;
+        safeSetStorage(STORAGE_KEYS.sound, String(appState.soundEnabled));
+        showToast(t(appState.soundEnabled ? 'timer.soundOn' : 'timer.soundOff'), 'info');
+        renderActiveView();
+      });
+
+      container.querySelectorAll('.timer-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopTimerInterval();
+          timerState.mode = btn.dataset.timerMode;
+          timerState.durationSec = Number(btn.dataset.timerMins) * 60;
+          timerState.remainingSec = timerState.durationSec;
+          renderActiveView();
+        });
+      });
+
+      document.getElementById('timer-toggle-btn').addEventListener('click', () => {
+        if (timerState.running) {
+          stopTimerInterval();
+          renderActiveView();
+        } else {
+          startTimerInterval();
+          renderActiveView();
+        }
+      });
+
+      document.getElementById('timer-reset-btn').addEventListener('click', () => {
+        stopTimerInterval();
+        timerState.remainingSec = timerState.durationSec;
+        renderActiveView();
+      });
+
+      const logBtn = document.getElementById('timer-log-btn');
+      if (logBtn) {
+        logBtn.addEventListener('click', () => {
+          const elapsedMin = Math.max(1, Math.round((timerState.durationSec - timerState.remainingSec) / 60) || Math.round(timerState.durationSec / 60));
+          logFocusMinutes(elapsedMin);
+          stopTimerInterval();
+          timerState.remainingSec = timerState.durationSec;
+          renderActiveView();
+        });
+      }
+
+      document.getElementById('set-custom-timer-btn').addEventListener('click', () => {
+        const val = Number(document.getElementById('custom-timer-mins').value);
+        if (!Number.isFinite(val) || val < 1 || val > 180) {
+          showToast(t('timer.errCustomRange'), 'error');
+          return;
+        }
+        stopTimerInterval();
+        timerState.durationSec = Math.round(val) * 60;
+        timerState.remainingSec = timerState.durationSec;
+        renderActiveView();
+      });
+    }
+
+    function logFocusMinutes(mins) {
+      const jsDay = new Date().getDay();
+      const idx = jsDay === 0 ? 6 : jsDay - 1;
+      appState.data.studyLogs.weeklyMinutes[idx] = (appState.data.studyLogs.weeklyMinutes[idx] || 0) + mins;
+      appState.data.studyLogs.totalMinutes += mins;
+      appState.data.studyLogs.todayMinutes += mins;
+      saveUserData();
+      playChime();
+      showToast(t('timer.completedToast'), 'success');
+    }
+
+    function startTimerInterval() {
+      stopTimerInterval();
+      timerState.running = true;
+      timerState.intervalId = setInterval(() => {
+        if (timerState.remainingSec > 0) {
+          timerState.remainingSec -= 1;
+          const display = document.getElementById('timer-display');
+          const ring = document.getElementById('timer-progress-ring');
+          if (display) display.textContent = formatMMSS(timerState.remainingSec);
+          if (ring) {
+            const c = 2 * Math.PI * 84;
+            const pct = timerState.durationSec > 0 ? timerState.remainingSec / timerState.durationSec : 0;
+            ring.setAttribute('stroke-dashoffset', String(c * (1 - pct)));
+          }
+        } else {
+          stopTimerInterval();
+          if (timerState.mode === 'focus') {
+            logFocusMinutes(Math.round(timerState.durationSec / 60));
+          } else {
+            playChime();
+          }
+          timerState.remainingSec = timerState.durationSec;
+          if (appState.activeTab === 'timer') renderActiveView();
+        }
+      }, 1000);
+    }
+
+    function stopTimerInterval() {
+      if (timerState.intervalId) {
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+      }
+      timerState.running = false;
+    }
+
+    // --- 6.8 PROGRESS STATISTICS ---
+    function renderProgressView(container) {
+      const totalTasks = appState.data.tasks.length;
+      const doneTasks = appState.data.tasks.filter(x => x.completed).length;
+      const taskRate = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+      const totalCards = appState.data.flashcards.length;
+      const masteredCards = appState.data.flashcards.filter(x => x.mastered).length;
+      const cardRate = totalCards > 0 ? Math.round((masteredCards / totalCards) * 100) : 0;
+
+      container.innerHTML = `
+        <h2 class="text-lg font-bold">${escapeHtml(t('progress.title'))}</h2>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4">
+            <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(t('progress.totalFocus'))}</p>
+            <p class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">${formatNumber(appState.data.studyLogs.totalMinutes)} <span class="text-xs font-semibold">${escapeHtml(t('common.minutes'))}</span></p>
+          </div>
+          <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4">
+            <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(t('progress.streak'))}</p>
+            <p class="text-xl font-extrabold text-amber-500 mt-1">${formatNumber(appState.data.studyLogs.streakDays)} <span class="text-xs font-semibold">${escapeHtml(t('common.days'))}</span></p>
+          </div>
+          <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4">
+            <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(t('progress.tasksDone'))}</p>
+            <p class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">${formatNumber(doneTasks)} / ${formatNumber(totalTasks)}</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4">
+            <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(t('progress.cardsMastered'))}</p>
+            <p class="text-xl font-extrabold text-violet-600 dark:text-violet-400 mt-1">${formatNumber(masteredCards)} / ${formatNumber(totalCards)}</p>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4">
+          <h3 class="text-sm font-bold mb-3">${escapeHtml(t('progress.weeklyChartTitle'))}</h3>
+          <div class="relative h-56">
+            <canvas id="weekly-progress-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-4">
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1.5">
+              <span>${escapeHtml(t('progress.taskRateTitle'))}</span>
+              <span>${formatNumber(taskRate)}%</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" style="width: ${taskRate}%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1.5">
+              <span>${escapeHtml(t('progress.flashcardRateTitle'))}</span>
+              <span>${formatNumber(cardRate)}%</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
+              <div class="h-full bg-indigo-500 rounded-full" style="width: ${cardRate}%"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const ctx = document.getElementById('weekly-progress-chart');
+      if (ctx && typeof Chart !== 'undefined') {
+        if (progressChartInstance) progressChartInstance.destroy();
+        progressChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: t('timetable.daysShort'),
+            datasets: [{
+              label: t('progress.chartLabel'),
+              data: appState.data.studyLogs.weeklyMinutes,
+              backgroundColor: 'rgba(99, 102, 241, 0.85)',
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: { color: appState.darkMode ? '#94a3b8' : '#64748b' },
+                grid: { color: appState.darkMode ? 'rgba(148,163,184,0.1)' : 'rgba(100,116,139,0.1)' }
+              },
+              x: {
+                ticks: { color: appState.darkMode ? '#94a3b8' : '#64748b' },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // --- 6.9 SETTINGS (WITH BILINGUAL LANGUAGE SWITCHER DESIGN) ---
+    function renderSettingsView(container) {
+      const isZh = currentLanguage === 'zh';
+      container.innerHTML = `
+        <h2 class="text-lg font-bold">${escapeHtml(t('settings.title'))}</h2>
+
+        <!-- Language Switcher Section -->
+        <section class="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <i data-lucide="languages" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold">${escapeHtml(t('settings.languageSectionTitle'))}</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(t('settings.languageSectionDesc'))}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" id="lang-btn-zh" class="py-3 px-4 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition ${
+              isZh
+                ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+            }">
+              <span>中文</span>
+              ${isZh ? '<i data-lucide="check" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>' : ''}
+            </button>
+            <button type="button" id="lang-btn-en" class="py-3 px-4 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition ${
+              !isZh
+                ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+            }">
+              <span>English</span>
+              ${!isZh ? '<i data-lucide="check" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>' : ''}
+            </button>
+          </div>
+        </section>
+
+        <!-- Appearance & Audio -->
+        <section class="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${escapeHtml(t('settings.appearanceTitle'))}</h3>
+
+          <div class="flex items-center justify-between py-1">
+            <div>
+              <p class="text-sm font-semibold">${escapeHtml(t('settings.darkMode'))}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(t('settings.darkModeDesc'))}</p>
+            </div>
+            <button type="button" id="toggle-dark-btn" class="w-12 h-7 rounded-full transition p-1 ${appState.darkMode ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'}">
+              <div class="w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${appState.darkMode ? 'translate-x-5' : 'translate-x-0'}"></div>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between py-1 border-t border-slate-100 dark:border-slate-800 pt-3">
+            <div>
+              <p class="text-sm font-semibold">${escapeHtml(t('settings.soundEffects'))}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(t('settings.soundEffectsDesc'))}</p>
+            </div>
+            <button type="button" id="toggle-sound-btn" class="w-12 h-7 rounded-full transition p-1 ${appState.soundEnabled ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'}">
+              <div class="w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${appState.soundEnabled ? 'translate-x-5' : 'translate-x-0'}"></div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Data Management -->
+        <section class="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">${escapeHtml(t('settings.dataTitle'))}</h3>
+
+          <button type="button" id="export-data-btn" class="w-full py-2.5 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold flex items-center justify-between transition">
+            <span>${escapeHtml(t('settings.exportData'))}</span>
+            <i data-lucide="download" class="w-4 h-4 text-slate-500"></i>
+          </button>
+
+          <button type="button" id="reset-demo-btn" class="w-full py-2.5 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold flex items-center justify-between transition">
+            <span>${escapeHtml(t('settings.resetDemo'))}</span>
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-slate-500"></i>
+          </button>
+
+          <button type="button" id="clear-all-btn" class="w-full py-2.5 px-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center justify-between transition">
+            <span>${escapeHtml(t('settings.clearAll'))}</span>
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </section>
+
+        <!-- About -->
+        <section class="text-center py-2">
+          <p class="text-xs font-bold text-slate-500 dark:text-slate-400">${escapeHtml(t('settings.aboutTitle'))}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t('settings.aboutDesc'))}</p>
+        </section>
+      `;
+
+      document.getElementById('lang-btn-zh').addEventListener('click', () => setLanguage('zh'));
+      document.getElementById('lang-btn-en').addEventListener('click', () => setLanguage('en'));
+
+      document.getElementById('toggle-dark-btn').addEventListener('click', () => {
+        appState.darkMode = !appState.darkMode;
+        safeSetStorage(STORAGE_KEYS.theme, String(appState.darkMode));
+        applyTheme();
+        renderActiveView();
+      });
+
+      document.getElementById('toggle-sound-btn').addEventListener('click', () => {
+        appState.soundEnabled = !appState.soundEnabled;
+        safeSetStorage(STORAGE_KEYS.sound, String(appState.soundEnabled));
+        renderActiveView();
+      });
+
+      document.getElementById('export-data-btn').addEventListener('click', () => {
+        const json = JSON.stringify({ language: currentLanguage, data: appState.data }, null, 2);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(json).then(
+            () => showToast(t('settings.exportSuccess'), 'success'),
+            () => fallbackCopy(json)
+          );
+        } else {
+          fallbackCopy(json);
+        }
+      });
+
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        openConfirmDialog(t('settings.resetDemoConfirmTitle'), t('settings.resetDemoConfirmMsg'), () => {
+          appState.data = getDefaultSampleData();
+          saveUserData();
+          showToast(t('settings.resetDemoDone'), 'success');
+          renderActiveView();
+        });
+      });
+
+      document.getElementById('clear-all-btn').addEventListener('click', () => {
+        openConfirmDialog(t('settings.clearAllConfirmTitle'), t('settings.clearAllConfirmMsg'), () => {
+          appState.data = {
+            tasks: [],
+            timetable: [],
+            notes: [],
+            flashcards: [],
+            exams: [],
+            studyLogs: { weeklyMinutes: [0, 0, 0, 0, 0, 0, 0], totalMinutes: 0, todayMinutes: 0, streakDays: 0 }
+          };
+          saveUserData();
+          showToast(t('settings.clearAllDone'), 'info');
+          renderActiveView();
+        });
+      });
+    }
+
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(t('settings.exportSuccess'), 'success');
+      } catch (e) {
+        showToast(t('settings.exportFail'), 'error');
+      }
+    }
+
+    function applyTheme() {
+      if (appState.darkMode) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    // =========================================================================
+    // 7. EVENT DELEGATION & INITIALIZATION
+    // =========================================================================
+    document.getElementById('module-pills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill-nav-btn');
+      if (btn && btn.dataset.tab) navigateTo(btn.dataset.tab);
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.nav) navigateTo(btn.dataset.nav);
+      });
+    });
+
+    document.getElementById('quick-lang-btn').addEventListener('click', () => {
+      setLanguage(currentLanguage === 'zh' ? 'en' : 'zh');
+    });
+
+    document.getElementById('header-settings-btn').addEventListener('click', () => {
+      navigateTo('settings');
+    });
+
+    document.getElementById('modal-overlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-overlay') closeModal();
+    });
+
+    // Register Service Worker for PWA / PWABuilder
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Boot
+    applyTheme();
+    setLanguage(currentLanguage, false);
+  </script>
+</body>
+</html>
